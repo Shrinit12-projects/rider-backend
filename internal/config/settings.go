@@ -1,0 +1,40 @@
+// internal/config/settings.go
+package logger
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+
+	"github.com/joho/godotenv"
+)
+
+type Settings struct {
+	PostgresDSN string
+	ServerPort  int
+}
+
+func LoadSettings() (Settings, error) {
+	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
+		return Settings{}, fmt.Errorf("load .env: %w", err)
+	}
+
+	dsn := os.Getenv("POSTGRES_DSN")
+	if dsn == "" {
+		return Settings{}, fmt.Errorf("POSTGRES_DSN is required")
+	}
+
+	port := 8080
+	if value := os.Getenv("PORT"); value != "" {
+		parsed, err := strconv.Atoi(value)
+		if err != nil || parsed < 1 || parsed > 65535 {
+			return Settings{}, fmt.Errorf("PORT must be a valid port number")
+		}
+		port = parsed
+	}
+
+	return Settings{
+		PostgresDSN: dsn,
+		ServerPort:  port,
+	}, nil
+}

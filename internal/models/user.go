@@ -1,21 +1,26 @@
 package models
 
+import "time"
+
 type User struct {
-	RiderID      string `json:"riderid"`
-	UserName     string `json:"username"`
-	Email        string `json:"email"`
-	PasswordHash string `json:"-"`
+	ID           string    `json:"id"`
+	RiderID      string    `json:"rider_id"`
+	FullName     string    `json:"full_name"`
+	Email        string    `json:"email"`
+	PasswordHash string    `json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
 }
 
 type SignUpRequest struct {
+	FullName        string `json:"full_name"`
 	Email           string `json:"email"`
 	Password        string `json:"password"`
-	ConfirmPassword string `json:"confirmpassword"`
+	ConfirmPassword string `json:"confirm_password"`
 }
 
 type SigninRequest struct {
 	Email    string `json:"email,omitempty"`
-	UserName string `json:"username,omitempty"`
+	RiderID  string `json:"rider_id,omitempty"`
 	Password string `json:"password"`
 }
 
@@ -23,3 +28,4 @@ type AuthResponse struct {
 	AccessToken string `json:"access_token"`
 	User        User   `json:"user"`
 }
+
