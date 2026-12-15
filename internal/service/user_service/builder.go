@@ -5,11 +5,13 @@ import (
 )
 
 type UserService struct {
-	Repo *repo.UserRepo
+	Repo              *repo.UserRepo
+	AccessTokenSecret string
 }
 
-func NewUserService(userRepo *repo.UserRepo) *UserService {
+func NewUserService(userRepo *repo.UserRepo, accessTokenSecret string) *UserService {
 	return &UserService{
-		Repo: userRepo,
+		Repo:              userRepo,
+		AccessTokenSecret: accessTokenSecret,
 	}
 }
