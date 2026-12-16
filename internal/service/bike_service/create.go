@@ -12,6 +12,14 @@ import (
 )
 
 func (s *BikeService) CreateBike(ctx context.Context, userID string, req models.CreateBikeRequest) (*models.Bike, error) {
+	bike, err := validateBikeDetails(req)
+	if err != nil {
+		return nil, err
+	}
+	return s.Repo.Create(ctx, userID, bike)
+}
+
+func validateBikeDetails(req models.CreateBikeRequest) (*models.Bike, error) {
 	req.Nickname = strings.TrimSpace(req.Nickname)
 	req.Make = strings.TrimSpace(req.Make)
 	req.Model = strings.TrimSpace(req.Model)
@@ -42,5 +50,5 @@ func (s *BikeService) CreateBike(ctx context.Context, userID string, req models.
 		EstimatedRangeKM:       req.EstimatedRangeKM,
 		Registration:           req.Registration,
 	}
-	return s.Repo.Create(ctx, userID, bike)
+	return bike, nil
 }

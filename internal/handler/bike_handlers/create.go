@@ -4,12 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"time"
 
 	"github.com/shrinit12-projects/rider-backend/enums"
-	"github.com/shrinit12-projects/rider-backend/internal/models"
 	"github.com/shrinit12-projects/rider-backend/internal/requestctx"
 	"go.uber.org/zap"
 )
@@ -21,16 +19,9 @@ func (h *BikeHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var req models.CreateBikeRequest
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&req); err != nil {
+	req, err := decodeBikeRequest(w, r)
+	if err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
-		return
-	}
-	var extra any
-	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
-		http.Error(w, "Request body must contain one JSON object", http.StatusBadRequest)
 		return
 	}
 
