@@ -3,10 +3,13 @@ package routes
 import (
 	"net/http"
 
+	bikehandler "github.com/shrinit12-projects/rider-backend/internal/handler/bike_handlers"
 	userhandler "github.com/shrinit12-projects/rider-backend/internal/handler/user_handlers"
+	"github.com/shrinit12-projects/rider-backend/internal/middleware"
+	"go.uber.org/zap"
 )
 
-func SetupRoutes(userHandler *userhandler.UserHandler) http.Handler {
+func SetupRoutes(userHandler *userhandler.UserHandler, bikeHandler *bikehandler.BikeHandler, logger *zap.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -15,5 +18,7 @@ func SetupRoutes(userHandler *userhandler.UserHandler) http.Handler {
 	mux.HandleFunc("POST /signup", userHandler.SignUp)
 	mux.HandleFunc("POST /signin", userHandler.SignIn)
 	mux.HandleFunc("POST /refresh", userHandler.Refresh)
-	return mux
+	mux.Handle("GET /users/me", userHandler.RequireAuth(http.HandlerFunc(userHandler.GetUserDetails)))
+	mux.Handle("POST /bikes", userHandler.RequireAuth(http.HandlerFunc(bikeHandler.Create)))
+	return middleware.RequestLogger(logger, mux)
 }
