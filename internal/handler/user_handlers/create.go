@@ -16,6 +16,7 @@ import (
 )
 
 func (h *UserHandler) SignUp(w http.ResponseWriter, r *http.Request) {
+	h.userService.Repo.Logging.Info("Signup API triggered")
 	var req models.SignUpRequest
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 

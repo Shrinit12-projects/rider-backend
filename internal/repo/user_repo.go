@@ -276,3 +276,28 @@ func nameInitials(fullName string) (string, error) {
 	}
 	return string([]rune{unicode.ToUpper(first[0]), unicode.ToUpper(last[0])}), nil
 }
+
+// FindUserForAccessToken returns the profile associated with a currently active
+// access token hash. The raw bearer token is never stored in the database.
+func (r *UserRepo) FindUserForAccessToken(ctx context.Context, accessHash string) (*models.User, error) {
+	user := &models.User{}
+	err := r.DB.QueryRow(ctx, `
+		SELECT u.id::text, u.rider_id, u.full_name, u.email, u.created_at
+		FROM auth_tokens AS t
+		JOIN users AS u ON u.id = t.user_id
+		WHERE t.token_hash = $1
+		  AND t.token_type = 'access'
+		  AND t.revoked_at IS NULL
+		  AND t.expires_at > now()
+	`, accessHash).Scan(
+		&user.ID,
+		&user.RiderID,
+		&user.FullName,
+		&user.Email,
+		&user.CreatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return user, nil
+}

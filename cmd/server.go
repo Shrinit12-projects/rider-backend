@@ -7,9 +7,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	logger "github.com/shrinit12-projects/rider-backend/internal/config"
+	bikehandler "github.com/shrinit12-projects/rider-backend/internal/handler/bike_handlers"
 	userhandler "github.com/shrinit12-projects/rider-backend/internal/handler/user_handlers"
 	"github.com/shrinit12-projects/rider-backend/internal/repo"
 	"github.com/shrinit12-projects/rider-backend/internal/routes"
+	"github.com/shrinit12-projects/rider-backend/internal/service/bike_service"
 	"github.com/shrinit12-projects/rider-backend/internal/service/user_service"
 	"go.uber.org/zap"
 )
@@ -60,8 +62,11 @@ func (s *Server) registerRoutes() http.Handler {
 	userRepo := repo.NewUserRepo(s.db, s.logging)
 	userService := user_service.NewUserService(userRepo, s.accessTokenSecret)
 	userHandler := userhandler.NewUserhandler(userService)
+	bikeRepo := repo.NewBikeRepo(s.db, s.logging)
+	bikeService := bike_service.NewBikeService(bikeRepo)
+	bikeHandler := bikehandler.NewBikeHandler(bikeService)
 
-	return routes.SetupRoutes(userHandler)
+	return routes.SetupRoutes(userHandler, bikeHandler, s.logging)
 }
 
 func (s *Server) Handler() http.Handler {
