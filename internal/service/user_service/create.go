@@ -77,8 +77,8 @@ func (s *UserService) RefreshTokens(
 }
 
 const (
-	accessTokenTTL  = 15 * time.Minute
-	refreshTokenTTL = 30 * 24 * time.Hour
+	accessTokenTTL  = 30 * 24 * time.Hour
+	refreshTokenTTL = 60 * 24 * time.Hour
 )
 
 func (s *UserService) issueTokenPair(
