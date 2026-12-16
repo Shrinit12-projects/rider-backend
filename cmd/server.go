@@ -15,12 +15,13 @@ import (
 )
 
 type Server struct {
-	db      *pgxpool.Pool
-	router  http.Handler
-	logging *zap.Logger
+	db                *pgxpool.Pool
+	router            http.Handler
+	logging           *zap.Logger
+	accessTokenSecret string
 }
 
-func NewServer(ctx context.Context, connStr string) (*Server, error) {
+func NewServer(ctx context.Context, connStr string, accessTokenSecret string) (*Server, error) {
 	appLogger, err := logger.New(logger.Config{
 		Environment: "development",
 		Level:       "debug",
@@ -28,8 +29,6 @@ func NewServer(ctx context.Context, connStr string) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer appLogger.Sync()
-
 	config, err := pgxpool.ParseConfig(connStr)
 	if err != nil {
 		return nil, err
@@ -48,18 +47,18 @@ func NewServer(ctx context.Context, connStr string) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{
-		db:      pool,
-		logging: appLogger.Logger,
+		db:                pool,
+		logging:           appLogger.Logger,
+		accessTokenSecret: accessTokenSecret,
 	}
 	s.router = s.registerRoutes()
 	appLogger.Info("starting server")
-	s.registerRoutes()
 	return s, nil
 }
 
 func (s *Server) registerRoutes() http.Handler {
 	userRepo := repo.NewUserRepo(s.db, s.logging)
-	userService := user_service.NewUserService(userRepo)
+	userService := user_service.NewUserService(userRepo, s.accessTokenSecret)
 	userHandler := userhandler.NewUserhandler(userService)
 
 	return routes.SetupRoutes(userHandler)
@@ -72,4 +71,3 @@ func (s *Server) Close() {
 	s.db.Close()
 	_ = s.logging.Sync()
 }
-

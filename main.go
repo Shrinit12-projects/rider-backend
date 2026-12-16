@@ -34,14 +34,14 @@ func run() error {
 		return fmt.Errorf("load settings: %w", err)
 	}
 
-	app, err := cmd.NewServer(ctx, settings.PostgresDSN)
+	app, err := cmd.NewServer(ctx, settings.PostgresDSN, settings.AccessTokenSecret)
 	if err != nil {
 		return fmt.Errorf("initialize server: %w", err)
 	}
 	defer app.Close()
 
 	httpServer := &http.Server{
-		Addr:              ":8080",
+		Addr:              fmt.Sprintf(":%d", settings.ServerPort),
 		Handler:           app.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}

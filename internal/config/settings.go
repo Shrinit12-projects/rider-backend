@@ -10,8 +10,9 @@ import (
 )
 
 type Settings struct {
-	PostgresDSN string
-	ServerPort  int
+	PostgresDSN       string
+	AccessTokenSecret string
+	ServerPort        int
 }
 
 func LoadSettings() (Settings, error) {
@@ -22,6 +23,10 @@ func LoadSettings() (Settings, error) {
 	dsn := os.Getenv("POSTGRES_DSN")
 	if dsn == "" {
 		return Settings{}, fmt.Errorf("POSTGRES_DSN is required")
+	}
+	accessTokenSecret := os.Getenv("ACCESS_TOKEN_SECRET")
+	if len(accessTokenSecret) < 32 {
+		return Settings{}, fmt.Errorf("ACCESS_TOKEN_SECRET must be at least 32 bytes")
 	}
 
 	port := 8080
@@ -34,7 +39,8 @@ func LoadSettings() (Settings, error) {
 	}
 
 	return Settings{
-		PostgresDSN: dsn,
-		ServerPort:  port,
+		PostgresDSN:       dsn,
+		AccessTokenSecret: accessTokenSecret,
+		ServerPort:        port,
 	}, nil
 }
