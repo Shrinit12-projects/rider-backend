@@ -301,3 +301,17 @@ func (r *UserRepo) FindUserForAccessToken(ctx context.Context, accessHash string
 	}
 	return user, nil
 }
+
+func (r *UserRepo) GetRiderByID(ctx context.Context, riderID string) (*models.Rider, error) {
+	rider := &models.Rider{}
+	err := r.DB.QueryRow(ctx, `
+		SELECT full_name, rider_id FROM users WHERE rider_id = $1
+	`, riderID).Scan(&rider.FullName, &rider.RiderID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, enums.ErrRiderNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return rider, nil
+}

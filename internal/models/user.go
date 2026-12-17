@@ -11,6 +11,11 @@ type User struct {
 	CreatedAt    time.Time `json:"created_at"`
 }
 
+type Rider struct {
+	FullName string `json:"name"`
+	RiderID  string `json:"rider_id"`
+}
+
 type SignUpRequest struct {
 	FullName        string `json:"full_name"`
 	Email           string `json:"email"`

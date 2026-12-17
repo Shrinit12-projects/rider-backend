@@ -2,6 +2,7 @@ from datetime import datetime
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, text
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -90,3 +91,81 @@ class Bike(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
+
+
+class Party(Base):
+    __tablename__ = "parties"
+
+    id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    code: Mapped[str] = mapped_column(String(14), nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    home_region: Mapped[str] = mapped_column(String(160), nullable=False)
+    created_by: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+
+class PartyMember(Base):
+    __tablename__ = "party_members"
+    __table_args__ = (
+        CheckConstraint("role IN ('leader', 'member')", name="ck_party_members_role"),
+    )
+
+    party_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("parties.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    role: Mapped[str] = mapped_column(String(10), nullable=False)
+    joined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+
+class Invite(Base):
+    __tablename__ = "invites"
+    __table_args__ = (
+        CheckConstraint("invite_type IN ('ride', 'party')", name="ck_invites_type"),
+        CheckConstraint("status IN ('pending', 'accepted', 'rejected')", name="ck_invites_status"),
+        CheckConstraint(
+            "(invite_type = 'party' AND party_id IS NOT NULL AND ride_id IS NULL) OR "
+            "(invite_type = 'ride' AND ride_id IS NOT NULL AND party_id IS NULL)",
+            name="ck_invites_target",
+        ),
+        Index(
+            "uq_invites_pending_party_recipient",
+            "party_id",
+            "recipient_id",
+            unique=True,
+            postgresql_where=text("invite_type = 'party' AND status = 'pending'"),
+        ),
+        Index("ix_invites_recipient_status", "recipient_id", "status", "created_at"),
+        Index("ix_invites_sender_created", "sender_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    sender_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    recipient_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    invite_type: Mapped[str] = mapped_column(String(8), nullable=False)
+    party_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("parties.id", ondelete="CASCADE")
+    )
+    ride_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False))
+    ride_details: Mapped[dict | None] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'pending'"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
