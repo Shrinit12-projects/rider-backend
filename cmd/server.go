@@ -8,10 +8,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	logger "github.com/shrinit12-projects/rider-backend/internal/config"
 	bikehandler "github.com/shrinit12-projects/rider-backend/internal/handler/bike_handlers"
+	invitehandler "github.com/shrinit12-projects/rider-backend/internal/handler/invite_handlers"
+	partyhandler "github.com/shrinit12-projects/rider-backend/internal/handler/party_handlers"
 	userhandler "github.com/shrinit12-projects/rider-backend/internal/handler/user_handlers"
 	"github.com/shrinit12-projects/rider-backend/internal/repo"
 	"github.com/shrinit12-projects/rider-backend/internal/routes"
 	"github.com/shrinit12-projects/rider-backend/internal/service/bike_service"
+	"github.com/shrinit12-projects/rider-backend/internal/service/invite_service"
+	"github.com/shrinit12-projects/rider-backend/internal/service/party_service"
 	"github.com/shrinit12-projects/rider-backend/internal/service/user_service"
 	"go.uber.org/zap"
 )
@@ -65,8 +69,14 @@ func (s *Server) registerRoutes() http.Handler {
 	bikeRepo := repo.NewBikeRepo(s.db, s.logging)
 	bikeService := bike_service.NewBikeService(bikeRepo)
 	bikeHandler := bikehandler.NewBikeHandler(bikeService)
+	partyRepo := repo.NewPartyRepo(s.db, s.logging)
+	partyService := party_service.NewPartyService(partyRepo)
+	inviteRepo := repo.NewInviteRepo(s.db, s.logging)
+	inviteService := invite_service.NewInviteService(inviteRepo)
+	partyHandler := partyhandler.NewPartyHandler(partyService, inviteService)
+	inviteHandler := invitehandler.NewInviteHandler(inviteService)
 
-	return routes.SetupRoutes(userHandler, bikeHandler, s.logging)
+	return routes.SetupRoutes(userHandler, bikeHandler, partyHandler, inviteHandler, s.logging)
 }
 
 func (s *Server) Handler() http.Handler {
