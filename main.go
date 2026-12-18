@@ -34,7 +34,7 @@ func run() error {
 		return fmt.Errorf("load settings: %w", err)
 	}
 
-	app, err := cmd.NewServer(ctx, settings.PostgresDSN, settings.AccessTokenSecret)
+	app, err := cmd.NewServer(ctx, settings.PostgresDSN, settings.AccessTokenSecret, settings.RedisAddr)
 	if err != nil {
 		return fmt.Errorf("initialize server: %w", err)
 	}

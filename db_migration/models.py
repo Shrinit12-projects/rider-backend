@@ -169,3 +169,73 @@ class Invite(Base):
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
     responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Bookmark(Base):
+    __tablename__ = "bookmarks"
+    __table_args__ = (
+        CheckConstraint(
+            "label IN ('home', 'pg', 'rent_room', 'work', 'other')",
+            name="ck_bookmarks_label",
+        ),
+        CheckConstraint(
+            "(label = 'other' AND custom_label IS NOT NULL AND length(btrim(custom_label)) BETWEEN 1 AND 60) OR "
+            "(label <> 'other' AND custom_label IS NULL)",
+            name="ck_bookmarks_custom_label",
+        ),
+        CheckConstraint("length(btrim(bookmark_name)) BETWEEN 1 AND 100", name="ck_bookmarks_name"),
+        CheckConstraint("length(btrim(full_address)) BETWEEN 1 AND 500", name="ck_bookmarks_address"),
+        CheckConstraint("latitude BETWEEN -90 AND 90", name="ck_bookmarks_latitude"),
+        CheckConstraint("longitude BETWEEN -180 AND 180", name="ck_bookmarks_longitude"),
+        Index("ix_bookmarks_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    label: Mapped[str] = mapped_column(String(20), nullable=False)
+    custom_label: Mapped[str | None] = mapped_column(String(60))
+    bookmark_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    full_address: Mapped[str] = mapped_column(String(500), nullable=False)
+    latitude: Mapped[float] = mapped_column(Float, nullable=False)
+    longitude: Mapped[float] = mapped_column(Float, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+
+class YetToConquerPlace(Base):
+    __tablename__ = "yet_to_conquer_places"
+    __table_args__ = (
+        CheckConstraint("length(btrim(name)) BETWEEN 1 AND 150", name="ck_yet_to_conquer_name"),
+        CheckConstraint("length(btrim(address)) BETWEEN 1 AND 500", name="ck_yet_to_conquer_address"),
+        CheckConstraint("latitude BETWEEN -90 AND 90", name="ck_yet_to_conquer_latitude"),
+        CheckConstraint("longitude BETWEEN -180 AND 180", name="ck_yet_to_conquer_longitude"),
+        CheckConstraint("status IN ('planned', 'conquered')", name="ck_yet_to_conquer_status"),
+        Index("ix_yet_to_conquer_user_status_created", "user_id", "status", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
+    address: Mapped[str] = mapped_column(String(500), nullable=False)
+    latitude: Mapped[float] = mapped_column(Float, nullable=False)
+    longitude: Mapped[float] = mapped_column(Float, nullable=False)
+    route_notes: Mapped[str | None] = mapped_column(String(2000))
+    status: Mapped[str] = mapped_column(String(12), nullable=False, server_default=text("'planned'"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )

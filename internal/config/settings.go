@@ -13,6 +13,7 @@ type Settings struct {
 	PostgresDSN       string
 	AccessTokenSecret string
 	ServerPort        int
+	RedisAddr         string
 }
 
 func LoadSettings() (Settings, error) {
@@ -37,10 +38,15 @@ func LoadSettings() (Settings, error) {
 		}
 		port = parsed
 	}
+	redisAddr := os.Getenv("REDIS_ADDR")
+	if redisAddr == "" {
+		redisAddr = "localhost:6379"
+	}
 
 	return Settings{
 		PostgresDSN:       dsn,
 		AccessTokenSecret: accessTokenSecret,
 		ServerPort:        port,
+		RedisAddr:         redisAddr,
 	}, nil
 }
